@@ -23,6 +23,7 @@ export class UIManager {
   private stageEl: HTMLElement;
   private shotsCounterEl: HTMLElement;
   private timeBoxEl: HTMLElement;
+  private timerIntroHandle: number = 0;
   private timeValueEl: HTMLElement;
   private bgmBtn: HTMLButtonElement;
   private seBtn: HTMLButtonElement;
@@ -458,8 +459,26 @@ export class UIManager {
     this.timeBoxEl.classList.toggle('danger', totalSec <= TIME_LIMIT_DANGER_SEC);
   }
 
-  public showStageClear(score: number, stageName: string, isFinalStage: boolean = false, waitForHost: boolean = false): void {
+  /** First time-limited stage: make the TIME readout glow for a few seconds so it gets noticed. */
+  public highlightTimer(durationMs: number = 4000): void {
+    this.timeBoxEl.classList.add('intro');
+    window.clearTimeout(this.timerIntroHandle);
+    this.timerIntroHandle = window.setTimeout(() => this.timeBoxEl.classList.remove('intro'), durationMs);
+  }
+
+  public showStageClear(
+    score: number,
+    stageName: string,
+    isFinalStage: boolean = false,
+    waitForHost: boolean = false,
+    timeLimitNext: boolean = false
+  ): void {
     this.clearScoreEl.textContent = `Score: ${score.toLocaleString()}`;
+    const notice = document.getElementById('clear-notice');
+    if (notice) {
+      notice.textContent = timeLimitNext ? translations.timeLimitNotice[currentLang] : '';
+      notice.classList.toggle('hidden', !timeLimitNext);
+    }
     const stageTitle = document.getElementById('stage-clear-title');
     const cheer = document.querySelector('.clear-cheer') as HTMLElement;
     const nextBtn = document.getElementById('next-stage-btn') as HTMLElement;
@@ -482,11 +501,17 @@ export class UIManager {
     this.stageClearModal.classList.add('hidden');
   }
 
-  public showGameOver(score: number, highScore: number, waitForHost: boolean = false): void {
+  public showGameOver(
+    score: number,
+    highScore: number,
+    waitForHost: boolean = false,
+    reason: 'deadline' | 'timeUp' = 'deadline'
+  ): void {
     this.isVersusResult = false;
     this.gameOverScoreEl.innerHTML = `Score: <strong>${score.toLocaleString()}</strong><br>High Score: <strong>${highScore.toLocaleString()}</strong>`;
     const gameOverSub = document.querySelector('.gameover-sub');
-    if (gameOverSub) gameOverSub.textContent = translations.gameOverSub[currentLang];
+    if (gameOverSub) gameOverSub.textContent =
+        reason === 'timeUp' ? translations.gameOverTimeUpSub[currentLang] : translations.gameOverSub[currentLang];
     const restartBtn = document.getElementById('restart-btn') as HTMLButtonElement;
     if (restartBtn) {
       restartBtn.textContent = translations.restartBtn[currentLang];

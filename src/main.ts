@@ -54,6 +54,7 @@ import {
   StageData
 } from './types';
 import { UIManager } from './ui';
+import { translations, currentLang } from './i18n';
 import { initAnalytics } from './analytics';
 import { ChatManager } from './chat';
 import { networkManager } from './network';
@@ -422,6 +423,7 @@ class BubblinGame {
       this.scorePopups = [];
       this.confettiList = [];
       this.combo = 0;
+      if (this.isFirstTimeLimitStage(c.stageId)) this.announceTimeLimit();
       if (this.state !== 'PLAYING') {
         this.state = 'PLAYING';
         this.ui.hideStageClearModal();
@@ -478,18 +480,21 @@ class BubblinGame {
       soundManager.playStageClear();
       this.triggerConfetti();
       const isFinal = this.currentStageId === 30;
+      const timeLimitNext = this.isFirstTimeLimitStage(this.currentStageId + 1);
       setTimeout(() => {
         if (this.state === 'STAGE_CLEAR') {
-          this.ui.showStageClear(this.score, this.currentStageData.name, isFinal, true);
+          this.ui.showStageClear(this.score, this.currentStageData.name, isFinal, true, timeLimitNext);
         }
       }, 800);
     } else if (c.phase === 'GAME_OVER' && this.state === 'PLAYING') {
+      // Host's timer hit 0 -> this game over was a time-out, not a deadline crossing
+      const reason = c.timeRemainingMs === 0 ? 'timeUp' : 'deadline';
       this.state = 'GAME_OVER';
       soundManager.stopBgm();
       soundManager.playGameOver();
       this.renderer.triggerShake(12);
       setTimeout(() => {
-        if (this.state === 'GAME_OVER') this.ui.showGameOver(this.score, this.highScore, true);
+        if (this.state === 'GAME_OVER') this.ui.showGameOver(this.score, this.highScore, true, reason);
       }, 600);
     }
   }
@@ -1236,6 +1241,34 @@ class BubblinGame {
     });
   }
 
+  /** True for the first stage that carries the LOOP MODE time limit (stage 61). */
+  private isFirstTimeLimitStage(stageId: number): boolean {
+    return (
+      getLoopCount(stageId) >= TIME_LIMIT_LOOP_THRESHOLD &&
+      getLoopCount(stageId - 1) < TIME_LIMIT_LOOP_THRESHOLD
+    );
+  }
+
+  /** Big on-board banner + glowing TIME readout announcing the 90-second limit from here on. */
+  private announceTimeLimit(): void {
+    const banner = (y: number, text: string, color: string, fontSize: number) =>
+      this.scorePopups.push({
+        x: CANVAS_WIDTH / 2,
+        y,
+        text,
+        color,
+        alpha: 1,
+        scale: 1.1,
+        life: -120, // stays up ~3 s longer than a normal banner
+        fontSize,
+        isBanner: true
+      });
+    banner(330, `⏱ TIME LIMIT ${STAGE_TIME_LIMIT_SEC}s`, '#ff2d55', 30);
+    banner(385, translations.timeLimitBannerSub[currentLang], '#ffd000', 20);
+    soundManager.playWarning();
+    this.ui.highlightTimer();
+  }
+
   private loadStage(stageId: number): void {
     this.coopEpoch++;
     this.currentStageId = stageId;
@@ -1252,6 +1285,7 @@ class BubblinGame {
       this.stageTimeLimitMs = STAGE_TIME_LIMIT_SEC * 1000;
       this.timeDeadlineAt = performance.now() + this.stageTimeLimitMs;
       this.timeRemainingMs = this.stageTimeLimitMs;
+      if (this.isFirstTimeLimitStage(stageId)) this.announceTimeLimit();
     } else {
       this.stageTimeLimitMs = 0;
       this.timeDeadlineAt = 0;
@@ -1720,8 +1754,9 @@ class BubblinGame {
         }
 
         const isFinal = this.currentStageId === 30;
+        const timeLimitNext = this.isFirstTimeLimitStage(this.currentStageId + 1);
         setTimeout(() => {
-          this.ui.showStageClear(this.score, this.currentStageData.name, isFinal);
+          this.ui.showStageClear(this.score, this.currentStageData.name, isFinal, false, timeLimitNext);
         }, 800);
         return;
       }
@@ -2049,7 +2084,7 @@ class BubblinGame {
     return placed;
   }
 
-  private gameOver(): void {
+  private gameOver(reason: 'deadline' | 'timeUp' = 'deadline'): void {
     if (this.state !== 'PLAYING') return; // already resolved this tick (e.g. ceiling deadline + time limit at once)
     this.state = 'GAME_OVER';
     soundManager.stopBgm();
@@ -2064,7 +2099,7 @@ class BubblinGame {
     }
 
     setTimeout(() => {
-      this.ui.showGameOver(this.score, this.highScore);
+      this.ui.showGameOver(this.score, this.highScore, false, reason);
     }, 600);
   }
 
@@ -2131,7 +2166,7 @@ class BubblinGame {
     if (this.state === 'PLAYING' && this.stageTimeLimitMs > 0) {
       this.timeRemainingMs = Math.max(0, this.timeDeadlineAt - performance.now());
       if (this.timeRemainingMs <= 0) {
-        this.gameOver();
+        this.gameOver('timeUp');
       }
     }
 

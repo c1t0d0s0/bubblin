@@ -118,6 +118,14 @@ export const translations = {
     ja: 'NEXT STAGE ➔',
     en: 'NEXT STAGE ➔'
   },
+  timeLimitNotice: {
+    ja: '⏱ 次のステージから、各ステージに90秒の時間制限がつきます！',
+    en: '⏱ From the next stage on, every stage has a 90-second time limit!'
+  },
+  timeLimitBannerSub: {
+    ja: 'ここからは90秒以内にクリア！',
+    en: 'Clear each stage within 90 seconds!'
+  },
   loopModeBtn: {
     ja: 'LOOP MODE (★難易度UP) ➔',
     en: 'LOOP MODE (★Harder) ➔'
@@ -130,6 +138,10 @@ export const translations = {
   gameOverSub: {
     ja: 'バブルがデッドラインを超えてしまいました！',
     en: 'The bubbles crossed the deadline!'
+  },
+  gameOverTimeUpSub: {
+    ja: '時間切れ！制限時間内にクリアできませんでした。',
+    en: "Time's up! The stage wasn't cleared in time."
   },
   restartBtn: {
     ja: 'TRY AGAIN 🔄',

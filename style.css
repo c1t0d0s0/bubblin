@@ -547,6 +547,24 @@ body {
   font-weight: 700;
 }
 
+.clear-notice {
+  margin: 4px 0;
+  padding: 8px 10px;
+  border: 2px solid var(--accent-pink);
+  border-radius: 10px;
+  background: rgba(255, 45, 85, 0.12);
+  color: #ffd000;
+  font-size: 0.9rem;
+  font-weight: 700;
+  animation: pulse-danger 0.6s infinite alternate;
+}
+
+.timer-box.intro {
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px var(--accent-pink), 0 0 14px var(--accent-pink);
+  animation: pulse-danger 0.4s infinite alternate;
+}
+
 .gameover-sub {
   font-size: 0.85rem;
   color: #ff99aa;
